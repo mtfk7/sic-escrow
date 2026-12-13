@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIC task board — read-only escrow view</title>
+  <meta name="description" content="Read-only board for SIC escrow tasks on Base mainnet. No wallet, no keys, no backend.">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0e13'/%3E%3Cpath d='M9 21V11h5.2c2.6 0 4 1.2 4 3.3 0 1.6-.8 2.7-2.2 3.1 1.7.3 2.6 1.4 2.6 3.1 0 2.3-1.5 3.5-4.3 3.5H9Zm3-6h2c1 0 1.5-.4 1.5-1.3S15 12.4 14 12.4h-2V15Zm0 4.3h2.2c1.1 0 1.7-.4 1.7-1.4s-.6-1.4-1.7-1.4H12v2.8Z' fill='%234ade80'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">SIC</div>
+        <div>
+          <h1>SIC task board</h1>
+          <p class="subtitle">Open, in-progress and paid escrow tasks, read straight from Base mainnet.</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="pill" id="badge-version" title="Contract version reported by VERSION()">
+          <span class="dot" aria-hidden="true"></span><strong id="version-text">reading…</strong>
+        </span>
+        <span class="pill" id="badge-chain">Base · 8453</span>
+        <a class="pill" id="badge-block" href="https://basescan.org" target="_blank" rel="noopener noreferrer">block —</a>
+        <span class="pill" id="badge-paused" hidden>new tasks paused</span>
+      </div>
+    </header>
+
+    <section class="grid-stats" aria-label="Board summary">
+      <div class="stat">
+        <div class="label">Tasks</div>
+        <div class="value" id="stat-tasks">—</div>
+        <div class="hint" id="stat-tasks-hint">nextTaskId − 1</div>
+      </div>
+      <div class="stat accent">
+        <div class="label">Open now</div>
+        <div class="value" id="stat-open">—</div>
+        <div class="hint" id="stat-open-hint">claimable by any worker</div>
+      </div>
+      <div class="stat">
+        <div class="label">Locked in escrow</div>
+        <div class="value" id="stat-locked">—</div>
+        <div class="hint">totalEscrowed()</div>
+      </div>
+      <div class="stat">
+        <div class="label">Protocol fee</div>
+        <div class="value" id="stat-fee">—</div>
+        <div class="hint" id="stat-fee-hint">charged on payout only</div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Tasks">
+      <div class="toolbar">
+        <div class="segmented" role="group" aria-label="Filter by status" id="filters"></div>
+        <div class="search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input id="q" type="search" placeholder="Search id, address or hash" aria-label="Search tasks" autocomplete="off" spellcheck="false">
+        </div>
+        <select id="sort" class="sort" aria-label="Sort tasks">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="amount">Largest award</option>
+          <option value="deadline">Deadline soonest</option>
+        </select>
+        <select id="rpc" class="rpc" aria-label="RPC endpoint"></select>
+        <label class="toggle" title="Refresh every 60 seconds while this tab is visible">
+          <input id="auto" type="checkbox"> auto 60s
+        </label>
+        <button class="btn primary" id="refresh" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path>
+          </svg>
+          <span id="refresh-label">Refresh</span>
+        </button>
+      </div>
+
+      <div class="banner" id="banner" role="status" aria-live="polite"></div>
+
+      <div class="table-scroll">
+        <table id="table">
+          <caption class="sr-only">SIC escrow tasks read from the SICEscrow contract on Base</caption>
+          <thead>
+            <tr>
+              <th scope="col">Task</th>
+              <th scope="col">Status</th>
+              <th scope="col">Amount</th>
+              <th scope="col">Deadline</th>
+              <th scope="col">Poster</th>
+              <th scope="col">Worker</th>
+              <th scope="col">Spec hash</th>
+              <th scope="col"><span class="sr-only">Links</span></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="empty" hidden>
+        <div class="big">No tasks to show</div>
+        <div id="empty-hint">Nothing matches this filter.</div>
+      </div>
+    </section>
+
+    <footer class="meta">
+      <div>
+        Contract <a class="mono" id="contract-link" href="https://basescan.org" target="_blank" rel="noopener noreferrer">—</a>
+        <button class="iconbtn" id="copy-contract" type="button" title="Copy contract address">copy</button>
+      </div>
+      <div class="links">
+        <a id="read-contract" href="https://basescan.org" target="_blank" rel="noopener noreferrer">Read contract</a>
+        <a id="source-link" href="https://github.com/siccfo/sic-escrow" target="_blank" rel="noopener noreferrer">Repository</a>
+        <span id="refresh-stamp">not loaded yet</span>
+      </div>
+      <div class="notes" id="notes"></div>
+    </footer>
+  </div>
+
+  <noscript>
+    <p style="padding:0 20px 40px;color:#93a4b8">This board reads contract state in your browser, so JavaScript is required. No wallet connect, no keys, no backend.</p>
+  </noscript>
+</body>
+</html>
