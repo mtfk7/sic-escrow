@@ -167,9 +167,9 @@ test/                      node --test suites and captured fixtures
 
 - Read-only by construction: there is no `eth_sendRawTransaction`, no wallet library and
   no key handling anywhere in the code.
-- The board trusts the RPC for chain data. Two independent endpoints returning the same
-  block hash and the same `getTask` bytes are the check described above; the page
-  displays which endpoint answered and at which block.
+- The board trusts the RPC for chain data. A reviewer can confirm the snapshot by loading
+  the same page against a second endpoint (`?rpc=…`) and comparing the block hash and the
+  task bytes; the page displays which endpoint answered and at which block.
 - `eth_getLogs` support differs between public RPCs. If the funding event cannot be
   fetched, the award is labelled unavailable rather than guessed.
 - MIT licensed, same as the repository. No analytics, no cookies, no external fonts.
